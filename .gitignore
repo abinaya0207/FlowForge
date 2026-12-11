@@ -18,6 +18,9 @@ application-local.yml
 application-local.yaml
 *.pem
 *.key
+*.jks
+*.p12
+*.pfx
 
 # IDE files
 .vscode/
