@@ -1,1 +1,9 @@
 @import "tailwindcss";
+
+.theme-dark { color-scheme: dark; background: #0f172a; color: #e2e8f0; }
+.theme-dark :where(.bg-slate-50) { background-color: #0f172a; }
+.theme-dark :where(.bg-white, .bg-slate-100) { background-color: #1e293b; }
+.theme-dark :where(.border-slate-100, .border-slate-200, .border-slate-300) { border-color: #475569; }
+.theme-dark :where(.text-slate-900, .text-slate-800, .text-slate-700, .text-slate-600, .text-slate-500) { color: #cbd5e1; }
+.theme-dark :where(.text-indigo-700) { color: #a5b4fc; }
+.theme-dark [role='alert'] { color: #7f1d1d; }

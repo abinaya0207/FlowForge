@@ -1,206 +1,45 @@
 import {
-  LayoutDashboard,
-  FolderKanban,
-  ListTodo,
-  CalendarDays,
-  Users,
-  ChartNoAxesCombined,
-  Bell,
-  Settings,
-  CircleHelp,
-  Layers3,
-  ChevronDown,
+  LayoutDashboard, FolderKanban, ListTodo, CalendarDays, Users,
+  ChartNoAxesCombined, Bell, Settings, CircleHelp, Layers3,
 } from 'lucide-react'
-
 import { NavLink } from 'react-router-dom'
+import { useWorkspace } from '../../features/workspace/workspaceContext'
 
 const navigation = [
-  {
-    name: 'Dashboard',
-    icon: LayoutDashboard,
-    path: '/',
-  },
-  {
-    name: 'Projects',
-    icon: FolderKanban,
-    path: '/projects',
-  },
-  {
-    name: 'My Tasks',
-    icon: ListTodo,
-    path: '/tasks',
-  },
-  {
-    name: 'Calendar',
-    icon: CalendarDays,
-    path: '/calendar',
-  },
-  {
-    name: 'Teams',
-    icon: Users,
-    path: '/teams',
-  },
-  {
-    name: 'Analytics',
-    icon: ChartNoAxesCombined,
-    path: '/analytics',
-  },
-  {
-    name: 'Notifications',
-    icon: Bell,
-    path: '/notifications',
-  },
+  { name: 'Dashboard', icon: LayoutDashboard, path: '/dashboard' },
+  { name: 'Projects', icon: FolderKanban, path: '/projects' },
+  { name: 'Tasks', icon: ListTodo, path: '/tasks' },
+  { name: 'Calendar', icon: CalendarDays, path: '/calendar' },
+  { name: 'Teams', icon: Users, path: '/teams' },
+  { name: 'Analytics', icon: ChartNoAxesCombined, path: '/analytics' },
+  { name: 'Notifications', icon: Bell, path: '/notifications' },
+]
+const secondary = [
+  { name: 'Settings', icon: Settings, path: '/settings' },
+  { name: 'Help & Support', icon: CircleHelp, path: '/help' },
 ]
 
-const secondaryNavigation = [
-  {
-    name: 'Settings',
-    icon: Settings,
-    path: '/settings',
-  },
-  {
-    name: 'Help & Support',
-    icon: CircleHelp,
-    path: '/help',
-  },
-]
-
-function Sidebar() {
-  return (
-    <aside className="sticky top-0 flex h-screen w-64 shrink-0 flex-col overflow-y-auto bg-slate-900 text-white">
-
-      {/* Brand */}
-
-      <div className="flex items-center gap-3 px-6 py-7">
-
-        <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-indigo-600">
-          <Layers3 size={25} />
-        </div>
-
-        <div>
-          <h1 className="text-xl font-bold">
-            FlowForge
-          </h1>
-
-          <p className="text-xs text-slate-400">
-            Project Management
-          </p>
-        </div>
-
-      </div>
-
-      {/* Workspace */}
-
-      <div className="mx-4 mb-7 rounded-xl border border-slate-700 bg-slate-800 p-3">
-
-        <div className="flex items-center justify-between">
-
-          <div>
-            <p className="text-sm font-semibold">
-              My Workspace
-            </p>
-
-            <p className="mt-1 text-xs text-slate-400">
-              Personal workspace
-            </p>
-          </div>
-
-          <ChevronDown
-            size={16}
-            className="text-slate-400"
-          />
-
-        </div>
-
-      </div>
-
-      {/* Main Navigation */}
-
-      <div className="px-4">
-
-        <p className="mb-3 px-3 text-xs font-semibold uppercase tracking-wider text-slate-500">
-          Workspace
-        </p>
-
-        <nav className="space-y-1">
-
-          {navigation.map((item) => (
-            <NavLink
-              key={item.name}
-              to={item.path}
-              end={item.path === '/'}
-              className={({ isActive }) =>
-                `flex items-center gap-3 rounded-lg px-3 py-3 text-sm font-medium transition-colors ${
-                  isActive
-                    ? 'bg-indigo-600 text-white shadow-lg shadow-indigo-950/20'
-                    : 'text-slate-300 hover:bg-slate-800 hover:text-white'
-                }`
-              }
-            >
-
-              <item.icon size={19} />
-
-              <span>{item.name}</span>
-
-            </NavLink>
-          ))}
-
-        </nav>
-
-      </div>
-
-      {/* Secondary Navigation */}
-
-      <div className="mt-6 px-4">
-
-        <div className="mb-4 border-t border-slate-800" />
-
-        <nav className="space-y-1">
-
-          {secondaryNavigation.map((item) => (
-            <NavLink
-              key={item.name}
-              to={item.path}
-              className={({ isActive }) =>
-                `flex items-center gap-3 rounded-lg px-3 py-3 text-sm font-medium transition-colors ${
-                  isActive
-                    ? 'bg-indigo-600 text-white'
-                    : 'text-slate-300 hover:bg-slate-800 hover:text-white'
-                }`
-              }
-            >
-
-              <item.icon size={19} />
-
-              <span>{item.name}</span>
-
-            </NavLink>
-          ))}
-
-        </nav>
-
-      </div>
-
-      {/* Footer */}
-
-      <div className="mt-auto px-6 py-5">
-
-        <div className="border-t border-slate-800 pt-4">
-
-          <p className="text-xs text-slate-500">
-            FlowForge v1.0.0
-          </p>
-
-          <p className="mt-1 text-xs text-slate-600">
-            Enterprise Workspace
-          </p>
-
-        </div>
-
-      </div>
-
-    </aside>
-  )
+export default function Sidebar({ open, onNavigate }: { open: boolean; onNavigate: () => void }) {
+  const { workspace, data, setSelected } = useWorkspace()
+  const links = (items: typeof navigation) => items.map(item => <NavLink key={item.path} to={item.path}
+    onClick={onNavigate} className={({ isActive }) =>
+      'flex items-center gap-3 rounded-lg px-3 py-3 text-sm font-medium transition-colors ' +
+      (isActive ? 'bg-indigo-600 text-white shadow-lg shadow-indigo-950/20' : 'text-slate-300 hover:bg-slate-800 hover:text-white')}>
+    <item.icon size={19} aria-hidden="true" /><span>{item.name}</span>
+  </NavLink>)
+  return <aside id="workspace-navigation" className={(open ? 'fixed inset-y-0 left-0 z-40 flex' : 'hidden') +
+    ' h-dvh w-64 shrink-0 flex-col overflow-y-auto bg-slate-900 text-white md:sticky md:top-0 md:flex'}>
+    <div className="flex items-center gap-3 px-6 py-7">
+      <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-indigo-600"><Layers3 size={25} aria-hidden="true" /></div>
+      <div><p className="text-xl font-bold">FlowForge</p><p className="text-xs text-slate-400">Project Management</p></div>
+    </div>
+    {workspace && <label className="mx-4 mb-7 grid gap-1 rounded-xl border border-slate-700 bg-slate-800 p-3 text-xs">
+      Workspace
+      <select className="w-full bg-slate-800 text-sm font-semibold" value={workspace.id} onChange={event => setSelected(event.target.value)}>
+        {data?.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}
+      </select>
+    </label>}
+    <nav aria-label="Workspace navigation" className="space-y-1 px-4">{links(navigation)}</nav>
+    <nav aria-label="Account and help" className="mx-4 mt-6 space-y-1 border-t border-slate-800 pt-3">{links(secondary)}</nav>
+  </aside>
 }
-
-export default Sidebar

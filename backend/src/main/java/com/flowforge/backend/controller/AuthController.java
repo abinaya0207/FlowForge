@@ -6,6 +6,9 @@ import com.flowforge.backend.dto.response.AuthResponse;
 import com.flowforge.backend.service.AuthService;
 import com.flowforge.backend.dto.response.UserResponse;
 import com.flowforge.backend.security.JwtAuthenticationFilter.CurrentUser;
+import com.flowforge.backend.security.AuthRateLimit;
+import com.flowforge.backend.security.SessionSecurity;
+import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 
 import jakarta.validation.Valid;
@@ -19,19 +22,23 @@ import org.springframework.web.bind.annotation.*;
 public class AuthController {
 
     private final AuthService authService;
+    private final AuthRateLimit rateLimit;
+    private final SessionSecurity sessions;
 
-    public AuthController(AuthService authService) {
+    public AuthController(AuthService authService, AuthRateLimit rateLimit, SessionSecurity sessions) {
 
         this.authService = authService;
+        this.rateLimit = rateLimit;
+        this.sessions = sessions;
     }
 
     @PostMapping("/register")
     public ResponseEntity<AuthResponse> register(
-        @Valid @RequestBody RegisterRequest request
+        @Valid @RequestBody RegisterRequest request, HttpServletRequest http
     ) {
 
-        AuthResponse response =
-            authService.register(request);
+        rateLimit.check(AuthRateLimit.Action.REGISTER, http.getRemoteAddr(), request.email());
+        AuthResponse response = authService.register(request);
 
         return ResponseEntity
             .status(HttpStatus.CREATED)
@@ -43,13 +50,19 @@ public class AuthController {
         return user.profile();
     }
 
+    @PostMapping("/logout")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void logout(@AuthenticationPrincipal CurrentUser user) {
+        sessions.revoke(user.sessionFingerprint(), user.expiresAt());
+    }
+
     @PostMapping("/login")
     public ResponseEntity<AuthResponse> login(
-        @Valid @RequestBody LoginRequest request
+        @Valid @RequestBody LoginRequest request, HttpServletRequest http
     ) {
 
-        AuthResponse response =
-            authService.login(request);
+        rateLimit.check(AuthRateLimit.Action.LOGIN, http.getRemoteAddr(), request.email());
+        AuthResponse response = authService.login(request);
 
         return ResponseEntity.ok(response);
     }

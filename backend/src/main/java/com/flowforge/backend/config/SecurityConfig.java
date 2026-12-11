@@ -3,6 +3,7 @@ package com.flowforge.backend.config;
 import com.flowforge.backend.repository.UserRepository;
 import com.flowforge.backend.security.JwtAuthenticationFilter;
 import com.flowforge.backend.security.JwtService;
+import com.flowforge.backend.security.SessionSecurity;
 
 import jakarta.servlet.DispatcherType;
 import jakarta.servlet.http.HttpServletResponse;
@@ -35,15 +36,18 @@ public class SecurityConfig {
 
     private final JwtService jwtService;
     private final UserRepository userRepository;
+    private final SessionSecurity sessions;
     private final List<String> allowedOrigins;
 
     public SecurityConfig(
         JwtService jwtService,
         UserRepository userRepository,
+        SessionSecurity sessions,
         @Value("${app.cors.allowed-origins}") List<String> allowedOrigins
     ) {
         this.jwtService = jwtService;
         this.userRepository = userRepository;
+        this.sessions = sessions;
         this.allowedOrigins = allowedOrigins;
     }
 
@@ -55,7 +59,8 @@ public class SecurityConfig {
         JwtAuthenticationFilter jwtFilter =
             new JwtAuthenticationFilter(
                 jwtService,
-                userRepository
+                userRepository,
+                sessions
             );
 
         http
@@ -110,7 +115,7 @@ public class SecurityConfig {
             .authorizeHttpRequests(auth -> auth
 
                 .dispatcherTypeMatchers(
-                    DispatcherType.ERROR
+                    DispatcherType.ERROR, DispatcherType.ASYNC
                 ).permitAll()
 
                 .requestMatchers(

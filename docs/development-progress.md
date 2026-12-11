@@ -1,29 +1,44 @@
-# FlowForge development progress
+# FlowForge development checklist
 
-## Phase 1 — Authentication
+## Phase 1 - Authentication checkpoint
 
-- [x] Review repository state, auth code, and ignore rules for local configuration, keys, keystores, and generated files.
-- [x] Add a protected current-user endpoint and unify session expiry across browser events and API responses.
-- [x] Review auth errors, JWT handling, registration validation, and CORS configuration.
-- [x] Pass frontend lint, four session regression tests, and the production build.
-- [x] Pass Maven verification with seven tests and package the executable backend JAR.
-- [x] Pass a headless Edge smoke test against the built frontend, packaged backend, and isolated PostgreSQL.
-- [x] Review the Git checkpoint candidates and run `git diff --check`.
-- [ ] Obtain approval and commit the Phase 1 checkpoint.
+- [x] Verify registration, login, session expiry, protected responses, and logout.
+- [x] Review working-tree and index candidates for credential markers and generated files.
+- [x] Commit the approved checkpoint as `7fea22c`. Five unused starter assets were excluded.
 
-### Verification
+## Phases 2-4 - Projects, tasks, and workspaces
 
-Run `npm.cmd run lint`, `npm.cmd test`, and `npm.cmd run build` in `frontend`. Run `mvnw.cmd verify` in `backend` with `DB_URL`, `DB_USERNAME`, `DB_PASSWORD`, and `JWT_SECRET` set for an isolated PostgreSQL database. Flyway applies the schema to the database configured for that run.
+- [x] Add workspace and project ownership, workspace roles, and explicit project collaborators.
+- [x] Connect project creation, editing, archiving, filters, sorting, and pagination to PostgreSQL.
+- [x] Add assigned tasks, deadlines, priorities, persistent Kanban status and order, checklists, comments, and task activity.
+- [x] Add workspace creation and rename, one-time invitations, member roles, and deactivation.
+- [x] Test tenant isolation, invitation replay rejection, collaborator permissions, archived record retention, and stale board moves.
 
-The browser smoke test covered protected-route redirects, registration, invalid credentials, sign-in, profile display, reload, timer expiry, an elapsed deadline on a simulated visibility change, recovery from a protected `401`, and manual logout. Direct HTTP checks covered authenticated access, anonymous and expired-token `401` responses, and a member's `403` on an admin route.
+## Phase 5 - Reporting and collaboration
 
-The frontend defaults to `http://localhost:8080`. Set `VITE_API_URL` when building for a different API URL and set `CORS_ALLOWED_ORIGINS` to a comma-separated list of allowed frontend origins on the backend. `JWT_EXPIRATION_MS` defaults to one hour. A shorter value can be used in local expiry testing.
+- [x] Replace dashboard fixtures with persisted totals, project progress, throughput charts, and activity.
+- [x] Add the deadline calendar, workspace-wide search, authenticated live events, and per-user notification read state.
+- [x] Add profile and password settings, persistent theme switching, and mobile navigation.
+- [x] Verify live board updates across two separate browser sessions.
 
-### Production follow-up
+## Phase 6 - Engineering and security
 
-- [ ] Configure HTTPS and login and registration rate limits before public deployment.
-- [ ] Revisit browser token storage and server-side revocation if the deployment requires immediate invalidation on logout. Local logout clears the browser session. An issued bearer token remains valid server-side until its deadline while the account remains enabled.
+- [x] Add route-level error recovery, loading skeletons, empty states, responsive layouts, and accessible controls.
+- [x] Add query indexes for workspace, board, deadlines, activity, invitations, and auth housekeeping. Split large frontend routes.
+- [x] Add server logout revocation, password-change invalidation, and shared PostgreSQL auth rate limits.
+- [x] Verify frontend lint and build, four frontend regression tests, and two Playwright workflows.
+- [x] Verify the executable backend build and 11 tests. Run all seven Flyway migrations against a fresh PostgreSQL database.
+- [x] Verify trusted local HTTPS, redirects, security headers, API proxying, and throttling from a client address exposed by the proxy.
+- [x] Add Docker, Compose, and a GitHub Actions workflow. Validate the Compose schema and Caddyfile locally.
+- [ ] Run the image builds and Compose stack smoke test on a Docker-enabled machine. This Windows workspace has no Docker engine.
+- [ ] Observe a hosted GitHub Actions run after an approved push.
 
-## Phase 2 — Projects
+## Phase 7 - Portfolio and release
 
-- [ ] Define workspace and project ownership before the first project migration. Start after approval.
+- [x] Document setup, production configuration, API endpoints, architecture, ER model, and the interview walkthrough.
+- [x] Capture dashboard, desktop Kanban, and mobile Kanban screenshots from a seeded browser test workspace.
+- [x] Review the checkpoint scope for secrets, credentials, and generated files.
+- [x] Commit the approved Phases 2–7 checkpoint with the [final project report](project-report.md).
+- [ ] Obtain separate approval before a push or actual cloud deployment.
+
+Local tests used isolated PostgreSQL instances. The existing FlowForge database was left untouched. See [deployment and security](deployment.md) for token revocation behavior, external secrets, and public deployment configuration.

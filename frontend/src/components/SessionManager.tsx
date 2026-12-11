@@ -1,5 +1,5 @@
 import { useEffect } from 'react'
-import { useAuthStore, isSessionActive } from '../store/authStore'
+import { useAuthStore, isSessionActive, type AuthUser } from '../store/authStore'
 import api from '../lib/api'
 
 export default function SessionManager() {
@@ -22,7 +22,11 @@ export default function SessionManager() {
 
     // The interceptor handles authorization failures. An offline server leaves the
     // local session available until its deadline.
-    void api.get('/api/auth/me', { signal: controller.signal }).catch(() => {})
+    void api.get<AuthUser>('/api/auth/me', { signal: controller.signal }).then(({ data }) => {
+      if (!controller.signal.aborted && useAuthStore.getState().accessToken === token) {
+        useAuthStore.setState({ user: data })
+      }
+    }).catch(() => {})
 
     const timeout = window.setTimeout(checkSession, Math.min(expiresAt - Date.now(), 2_147_483_647))
     window.addEventListener('focus', checkSession)

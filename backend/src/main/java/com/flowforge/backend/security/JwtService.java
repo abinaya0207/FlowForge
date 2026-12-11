@@ -11,6 +11,7 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 
 import javax.crypto.SecretKey;
+import java.time.Instant;
 import java.util.Date;
 import java.util.Optional;
 import java.util.UUID;
@@ -19,6 +20,7 @@ import java.util.UUID;
 public class JwtService {
 
     public record IssuedToken(String value, long expiresAt) {}
+    public record VerifiedToken(UUID userId, long authVersion, Instant expiresAt) {}
 
     private final SecretKey signingKey;
     private final JwtParser parser;
@@ -46,6 +48,7 @@ public class JwtService {
             .subject(user.getId().toString())
             .id(UUID.randomUUID().toString())
             .issuer(issuer)
+            .claim("ver", user.getAuthVersion())
             .issuedAt(now)
             .expiration(deadline)
             .signWith(signingKey, Jwts.SIG.HS256)
@@ -54,14 +57,16 @@ public class JwtService {
         return new IssuedToken(token, deadline.getTime());
     }
 
-    public Optional<UUID> authenticate(String token) {
+    public Optional<VerifiedToken> authenticate(String token) {
         try {
             Claims claims = parser.parseSignedClaims(token).getPayload();
             if (claims.getExpiration() == null || !claims.getExpiration().after(new Date())
                 || claims.getSubject() == null) {
                 return Optional.empty();
             }
-            return Optional.of(UUID.fromString(claims.getSubject()));
+            Long version = claims.get("ver", Long.class);
+            return Optional.of(new VerifiedToken(UUID.fromString(claims.getSubject()),
+                version == null ? 0 : version, claims.getExpiration().toInstant()));
         } catch (JwtException | IllegalArgumentException e) {
             return Optional.empty();
         }

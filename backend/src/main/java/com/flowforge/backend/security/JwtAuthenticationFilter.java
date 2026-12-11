@@ -16,12 +16,13 @@ import org.springframework.security.web.authentication.WebAuthenticationDetailsS
 import org.springframework.web.filter.OncePerRequestFilter;
 
 import java.io.IOException;
+import java.time.Instant;
 import java.util.List;
 
 public class JwtAuthenticationFilter
         extends OncePerRequestFilter {
 
-    public record CurrentUser(UserResponse profile) implements AuthenticatedPrincipal {
+    public record CurrentUser(UserResponse profile, String sessionFingerprint, Instant expiresAt, long authVersion) implements AuthenticatedPrincipal {
         @Override
         public String getName() {
             return profile.id().toString();
@@ -30,13 +31,16 @@ public class JwtAuthenticationFilter
 
     private final JwtService jwtService;
     private final UserRepository userRepository;
+    private final SessionSecurity sessions;
 
     public JwtAuthenticationFilter(
         JwtService jwtService,
-        UserRepository userRepository
+        UserRepository userRepository,
+        SessionSecurity sessions
     ) {
         this.jwtService = jwtService;
         this.userRepository = userRepository;
+        this.sessions = sessions;
     }
 
     @Override
@@ -59,10 +63,12 @@ public class JwtAuthenticationFilter
         String token = authHeader.substring(7);
 
         if (SecurityContextHolder.getContext().getAuthentication() == null) {
+            String fingerprint = SessionSecurity.fingerprint(token);
             jwtService.authenticate(token)
-                .flatMap(userRepository::findById)
-                .filter(user -> user.isEnabled())
-                .ifPresent(user -> {
+                .filter(verified -> !sessions.revoked(fingerprint))
+                .ifPresent(verified -> userRepository.findById(verified.userId())
+                    .filter(user -> user.isEnabled() && user.getAuthVersion() == verified.authVersion())
+                    .ifPresent(user -> {
 
                     var authorities = List.of(
                         new SimpleGrantedAuthority(
@@ -72,7 +78,7 @@ public class JwtAuthenticationFilter
 
                     var authentication =
                         new UsernamePasswordAuthenticationToken(
-                            new CurrentUser(UserResponse.from(user)),
+                            new CurrentUser(UserResponse.from(user), fingerprint, verified.expiresAt(), verified.authVersion()),
                             null,
                             authorities
                         );
@@ -84,7 +90,7 @@ public class JwtAuthenticationFilter
 
                     SecurityContextHolder.getContext()
                         .setAuthentication(authentication);
-                });
+                }));
         }
 
         filterChain.doFilter(request, response);

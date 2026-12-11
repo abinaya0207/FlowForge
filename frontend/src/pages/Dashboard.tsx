@@ -1,9 +1,13 @@
+import { Link } from 'react-router-dom'
+import { useWorkspace } from '../features/workspace/workspaceContext'
+import { useActivity, useSummary } from '../features/workspace/insights'
+import { WorkspacePage, PageMessage } from '../features/workspace/WorkspacePage'
+import { formatStatus } from '../features/workspace/projectApi'
 import {
   FolderKanban,
   ListTodo,
   CircleCheck,
   Users,
-  ArrowUpRight,
   Plus,
   CalendarDays,
 } from 'lucide-react'
@@ -21,115 +25,39 @@ import {
   Cell,
 } from 'recharts'
 
-const stats = [
-  {
-    title: 'Total Projects',
-    value: '12',
-    change: '+2 this month',
-    icon: FolderKanban,
-    color: 'bg-indigo-100 text-indigo-600',
-  },
-  {
-    title: 'Active Tasks',
-    value: '48',
-    change: '+8 this week',
-    icon: ListTodo,
-    color: 'bg-blue-100 text-blue-600',
-  },
-  {
-    title: 'Completed Tasks',
-    value: '86',
-    change: '+12 this week',
-    icon: CircleCheck,
-    color: 'bg-emerald-100 text-emerald-600',
-  },
-  {
-    title: 'Team Members',
-    value: '16',
-    change: '+3 this month',
-    icon: Users,
-    color: 'bg-amber-100 text-amber-600',
-  },
-]
+function WorkspaceDashboard({ id, canManage }: { id: string; canManage: boolean }) {
+  const summary = useSummary(id, 7)
+  const activity = useActivity(id)
+  if (summary.isPending) return <div role="status" className="grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-4">
+    <span className="sr-only">Loading dashboard</span>
+    {[0, 1, 2, 3].map(slot => <div key={slot} className="h-28 animate-pulse rounded-2xl border border-slate-200 bg-slate-100 motion-reduce:animate-none" />)}
+  </div>
+  if (summary.isError) return <PageMessage error>Unable to load dashboard data.</PageMessage>
 
-const activityData = [
-  { day: 'Mon', completed: 12, created: 18 },
-  { day: 'Tue', completed: 18, created: 24 },
-  { day: 'Wed', completed: 15, created: 20 },
-  { day: 'Thu', completed: 28, created: 32 },
-  { day: 'Fri', completed: 24, created: 29 },
-  { day: 'Sat', completed: 35, created: 38 },
-  { day: 'Sun', completed: 42, created: 45 },
-]
+  const { totals, daily, distribution } = summary.data
+  const stats = [
+    { title: 'Total Projects', value: totals.projects, icon: FolderKanban, color: 'bg-indigo-100 text-indigo-600' },
+    { title: 'Active Tasks', value: totals.activeTasks, icon: ListTodo, color: 'bg-blue-100 text-blue-600' },
+    { title: 'Completed Tasks', value: totals.completedTasks, icon: CircleCheck, color: 'bg-emerald-100 text-emerald-600' },
+    { title: 'Team Members', value: totals.members, icon: Users, color: 'bg-amber-100 text-amber-600' },
+  ]
+  const activityData = daily.map(day => ({ ...day, day: day.day.slice(5) }))
+  const colors: Record<string, string> = { DONE: '#10b981', IN_PROGRESS: '#6366f1', TODO: '#f59e0b', REVIEW: '#0ea5e9' }
+  const taskData = distribution.map(task => ({ name: formatStatus(task.state), value: task.count, color: colors[task.state] }))
+  const projects = summary.data.projects.map(project => ({
+    ...project, progress: project.total ? Math.round(project.completed / project.total * 100) : 0,
+  }))
 
-const taskData = [
-  { name: 'Completed', value: 86, color: '#10b981' },
-  { name: 'In Progress', value: 30, color: '#6366f1' },
-  { name: 'To Do', value: 18, color: '#f59e0b' },
-]
-
-const projects = [
-  {
-    name: 'Website Redesign',
-    category: 'Design & Development',
-    progress: 75,
-    color: 'bg-indigo-500',
-    status: 'On Track',
-  },
-  {
-    name: 'Mobile Application',
-    category: 'Product Development',
-    progress: 48,
-    color: 'bg-blue-500',
-    status: 'In Progress',
-  },
-  {
-    name: 'API Integration',
-    category: 'Backend Engineering',
-    progress: 90,
-    color: 'bg-emerald-500',
-    status: 'On Track',
-  },
-  {
-    name: 'Customer Portal',
-    category: 'Full Stack Development',
-    progress: 32,
-    color: 'bg-amber-500',
-    status: 'In Progress',
-  },
-]
-
-function Dashboard() {
   return (
     <div className="space-y-7">
 
-      {/* Dashboard Heading */}
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <div>
-          <h1 className="text-3xl font-bold tracking-tight text-slate-900">
-            Dashboard
-          </h1>
-
-          <p className="mt-2 text-sm text-slate-500">
-            Here's what's happening with your projects today.
-          </p>
-        </div>
-
-        <div className="flex items-center gap-3">
-          <div className="flex items-center gap-2 rounded-lg border border-slate-200 bg-white px-4 py-2.5 text-sm text-slate-600">
-            <CalendarDays size={17} />
-            Last 7 days
-          </div>
-
-          <button
-            type="button"
-            disabled
-            className="flex items-center gap-2 rounded-lg bg-indigo-600 px-4 py-2.5 text-sm font-medium text-white disabled:opacity-70"
-          >
-            <Plus size={18} />
-            New Project
-          </button>
-        </div>
+      <div className="flex flex-wrap justify-end gap-3">
+        <span className="flex items-center gap-2 rounded-lg border border-slate-200 bg-white px-4 py-2.5 text-sm text-slate-600">
+          <CalendarDays size={17} /> Last 7 days
+        </span>
+        {canManage && <Link to="/projects?new=1" className="flex items-center gap-2 rounded-lg bg-indigo-600 px-4 py-2.5 text-sm font-medium text-white">
+          <Plus size={18} /> New Project
+        </Link>}
       </div>
 
       {/* Statistics Cards */}
@@ -146,11 +74,6 @@ function Dashboard() {
                 <div className={`rounded-xl p-3 ${stat.color}`}>
                   <Icon size={22} />
                 </div>
-
-                <ArrowUpRight
-                  size={18}
-                  className="text-slate-400"
-                />
               </div>
 
               <p className="mt-5 text-sm font-medium text-slate-500">
@@ -160,10 +83,6 @@ function Dashboard() {
               <h2 className="mt-2 text-3xl font-bold text-slate-900">
                 {stat.value}
               </h2>
-
-              <p className="mt-3 text-xs font-medium text-emerald-600">
-                {stat.change}
-              </p>
             </div>
           )
         })}
@@ -232,6 +151,7 @@ function Dashboard() {
 
                 <Area
                   type="monotone"
+                  isAnimationActive={false}
                   dataKey="created"
                   stroke="#6366f1"
                   strokeWidth={3}
@@ -240,6 +160,7 @@ function Dashboard() {
 
                 <Area
                   type="monotone"
+                  isAnimationActive={false}
                   dataKey="completed"
                   stroke="#10b981"
                   strokeWidth={3}
@@ -265,6 +186,7 @@ function Dashboard() {
               <PieChart>
                 <Pie
                   data={taskData}
+                  isAnimationActive={false}
                   dataKey="value"
                   nameKey="name"
                   innerRadius={60}
@@ -286,7 +208,7 @@ function Dashboard() {
 
             <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center">
               <span className="text-3xl font-bold text-slate-900">
-                134
+                {totals.activeTasks + totals.completedTasks}
               </span>
 
               <span className="text-xs text-slate-500">
@@ -331,10 +253,11 @@ function Dashboard() {
           Track your ongoing project milestones
         </p>
 
+        {!projects.length && <PageMessage>No active projects yet.</PageMessage>}
         <div className="mt-6 divide-y divide-slate-100">
           {projects.map((project) => (
             <div
-              key={project.name}
+              key={project.id}
               className="grid grid-cols-1 items-center gap-4 py-5 md:grid-cols-3"
             >
               <div>
@@ -343,7 +266,7 @@ function Dashboard() {
                 </h3>
 
                 <p className="mt-1 text-xs text-slate-500">
-                  {project.category}
+                  {project.completed} / {project.total} tasks completed
                 </p>
               </div>
 
@@ -360,7 +283,7 @@ function Dashboard() {
 
                 <div className="h-2 overflow-hidden rounded-full bg-slate-100">
                   <div
-                    className={`h-full rounded-full ${project.color}`}
+                    className={`h-full rounded-full bg-indigo-500`}
                     style={{ width: `${project.progress}%` }}
                   />
                 </div>
@@ -369,12 +292,12 @@ function Dashboard() {
               <div className="md:text-right">
                 <span
                   className={`rounded-full px-3 py-1.5 text-xs font-medium ${
-                    project.status === 'On Track'
+                    project.status === 'COMPLETED'
                       ? 'bg-emerald-50 text-emerald-700'
                       : 'bg-blue-50 text-blue-700'
                   }`}
                 >
-                  {project.status}
+                  {formatStatus(project.status)}
                 </span>
               </div>
             </div>
@@ -382,12 +305,22 @@ function Dashboard() {
         </div>
       </section>
 
-      <p className="text-center text-xs text-slate-400">
-        FlowForge — Enterprise Project Management
-      </p>
-
+      <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
+        <h2 className="mb-3 text-lg font-bold">Recent activity</h2>
+        {activity.isPending && <PageMessage>Loading activity...</PageMessage>}
+        {activity.isError && <PageMessage error>Unable to load activity.</PageMessage>}
+        {activity.data?.length === 0 && <PageMessage>No task activity yet.</PageMessage>}
+        {activity.data?.slice(0, 8).map(event => <p key={event.id} className="border-b border-slate-100 py-2 text-sm">
+          {event.actor} / {formatStatus(event.action)} / {event.subject}
+        </p>)}
+      </section>
     </div>
   )
 }
 
-export default Dashboard
+export default function Dashboard() {
+  const { workspace } = useWorkspace()
+  return <WorkspacePage title="Dashboard">
+    {workspace && <WorkspaceDashboard id={workspace.id} canManage={workspace.role !== 'MEMBER'} />}
+  </WorkspacePage>
+}

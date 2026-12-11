@@ -1,5 +1,6 @@
 import SessionManager from './components/SessionManager'
-import { lazy, Suspense } from 'react'
+import { lazy, Suspense, useEffect } from 'react'
+import { useThemeStore } from './store/themeStore'
 import {
   BrowserRouter,
   Routes,
@@ -39,6 +40,8 @@ function PageLoader() {
 }
 
 function App() {
+  const theme = useThemeStore(state => state.theme)
+  useEffect(() => { document.documentElement.classList.toggle('theme-dark', theme === 'dark') }, [theme])
   return (
   <BrowserRouter>
 

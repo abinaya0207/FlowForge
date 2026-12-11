@@ -58,6 +58,13 @@ public class User {
     public User() {
     }
 
+    @Column(nullable = false)
+    private long authVersion;
+
+    public long getAuthVersion() {
+        return authVersion;
+    }
+
     @PrePersist
     protected void onCreate() {
         Instant now = Instant.now();

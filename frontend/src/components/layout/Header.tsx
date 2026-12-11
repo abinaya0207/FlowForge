@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useLocation, useNavigate } from 'react-router-dom'
 import {
   Search,
   Bell,
@@ -9,12 +9,25 @@ import {
   User,
   Settings,
   LogOut,
+  Menu,
 } from 'lucide-react'
 
 import { useAuthStore } from '../../store/authStore'
+import { useThemeStore } from '../../store/themeStore'
+import { useWorkspace } from '../../features/workspace/workspaceContext'
+import { useActivity } from '../../features/workspace/insights'
+import api from '../../lib/api'
+import { toast } from 'sonner'
 
-function Header() {
+function Header({ navOpen, onToggleNav }: { navOpen: boolean; onToggleNav: () => void }) {
   const navigate = useNavigate()
+  const { pathname } = useLocation()
+  const pageName = pathname.replace(/^\//, '') || 'dashboard'
+  const { theme, setTheme } = useThemeStore()
+  const { workspace } = useWorkspace()
+  const unread = useActivity(workspace?.id ?? '', true).data?.some(event => !event.read)
+  const searchRef = useRef<HTMLInputElement>(null)
+  const [signingOut, setSigningOut] = useState(false)
 
   const user = useAuthStore((state) => state.user)
   const logout = useAuthStore((state) => state.logout)
@@ -51,6 +64,10 @@ function Header() {
     }
 
     function handleEscape(event: KeyboardEvent) {
+      if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'k') {
+        event.preventDefault()
+        searchRef.current?.focus()
+      }
       if (event.key === 'Escape') {
         setProfileOpen(false)
       }
@@ -65,10 +82,16 @@ function Header() {
     }
   }, [])
 
-  function handleLogout() {
-    setProfileOpen(false)
-    logout()
-    navigate('/login', { replace: true })
+  async function handleLogout() {
+    setSigningOut(true)
+    try {
+      await api.post('/api/auth/logout', null, { timeout: 3000 })
+    } catch {
+      toast.error('Signed out locally. The server session could not be revoked.')
+    } finally {
+      logout()
+      navigate('/login', { replace: true })
+    }
   }
 
   function handleSettings() {
@@ -77,10 +100,12 @@ function Header() {
   }
 
   return (
-    <header className="sticky top-0 z-20 flex h-20 items-center justify-between gap-4 border-b border-slate-200 bg-white px-6">
+    <header className="sticky top-0 z-20 flex h-20 items-center justify-between gap-2 border-b border-slate-200 bg-white px-3 sm:gap-4 sm:px-6">
 
       {/* Breadcrumb */}
       <div className="flex items-center gap-2 text-sm">
+        <button type="button" className="p-2 md:hidden" aria-label="Toggle navigation" aria-expanded={navOpen}
+          aria-controls="workspace-navigation" onClick={onToggleNav}><Menu size={20} /></button>
 
         <span className="hidden text-slate-500 lg:inline">
           Workspace
@@ -91,37 +116,44 @@ function Header() {
           className="hidden text-slate-400 lg:block"
         />
 
-        <span className="font-semibold text-slate-900">
-          Dashboard
-        </span>
+        <span className="hidden font-semibold capitalize text-slate-900 sm:inline">{pageName}</span>
 
       </div>
 
       {/* Header Actions */}
-      <div className="flex items-center gap-4">
+      <div className="flex min-w-0 items-center gap-2 sm:gap-4">
 
         {/* Search */}
-        <div className="hidden items-center gap-3 rounded-lg border border-slate-200 bg-slate-50 px-4 py-2.5 xl:flex">
+        <form className="flex min-w-0 items-center gap-2 rounded-lg border border-slate-200 bg-slate-50 px-2 py-2 sm:px-4" onSubmit={event => {
+          event.preventDefault()
+          const q = String(new FormData(event.currentTarget).get('q')).trim()
+          if (q) navigate('/search?q=' + encodeURIComponent(q))
+        }}>
 
           <Search size={18} className="text-slate-400" />
 
           <input
             type="search"
-            aria-label="Search workspace"
+            name="q"
+            ref={searchRef}
+            maxLength={120}
+            aria-label="Search all workspaces"
             placeholder="Search anything..."
-            className="w-44 bg-transparent text-sm text-slate-700 outline-none"
+            className="w-20 min-w-0 bg-transparent text-sm text-slate-700 focus-visible:outline-indigo-500 sm:w-40"
           />
 
-          <kbd className="rounded border border-slate-200 bg-white px-2 py-1 text-xs text-slate-400">
+          <kbd className="hidden rounded border border-slate-200 bg-white px-2 py-1 text-xs text-slate-500 lg:block">
             Ctrl K
           </kbd>
 
-        </div>
+        </form>
 
         {/* Theme */}
         <button
           type="button"
           aria-label="Toggle theme"
+          aria-pressed={theme === 'dark'}
+          onClick={() => setTheme(theme === 'light' ? 'dark' : 'light')}
           className="rounded-lg p-2 text-slate-500 transition hover:bg-slate-100"
         >
           <Moon size={20} />
@@ -130,13 +162,14 @@ function Header() {
         {/* Notifications */}
         <button
           type="button"
-          aria-label="Notifications"
+          aria-label={unread ? 'Notifications, unread items' : 'Notifications'}
+          onClick={() => navigate('/notifications')}
           className="relative rounded-lg p-2 text-slate-500 transition hover:bg-slate-100"
         >
 
           <Bell size={21} />
 
-          <span className="absolute right-2 top-1.5 h-2 w-2 rounded-full border border-white bg-red-500" />
+          {unread && <span className="absolute right-2 top-1.5 h-2 w-2 rounded-full border border-white bg-red-500" />}
 
         </button>
 
@@ -241,6 +274,7 @@ function Header() {
                 <button
                   type="button"
                   onClick={handleLogout}
+                  disabled={signingOut}
                   className="flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-left text-sm font-medium text-red-600 transition hover:bg-red-50"
                 >
                   <LogOut size={17} />

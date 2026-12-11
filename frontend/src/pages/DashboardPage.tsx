@@ -1,3 +1,5 @@
+import { lazy, Suspense } from 'react'
+import { PageMessage } from '../features/workspace/WorkspacePage'
 import {
   Routes,
   Route,
@@ -6,23 +8,26 @@ import {
 
 import AppLayout from '../layouts/AppLayout'
 
-import Dashboard from './Dashboard'
 import Projects from './Projects'
-import Tasks from './Tasks'
 import Calendar from './Calendar'
 import Teams from './Teams'
-import Analytics from './Analytics'
 import Notifications from './Notifications'
 import Settings from './Settings'
 import Help from './Help'
+import Search from './Search'
+
+const Dashboard = lazy(() => import('./Dashboard'))
+const Tasks = lazy(() => import('./Tasks'))
+const Analytics = lazy(() => import('./Analytics'))
 
 function DashboardPage() {
   return (
+    <Suspense fallback={<PageMessage>Loading page...</PageMessage>}>
     <Routes>
 
       <Route element={<AppLayout />}>
 
-        <Route index element={<Dashboard />} />
+        <Route index element={<Navigate to="/dashboard" replace />} />
 
         <Route path="dashboard" element={<Dashboard />} />
 
@@ -44,6 +49,7 @@ function DashboardPage() {
         <Route path="settings" element={<Settings />} />
 
         <Route path="help" element={<Help />} />
+        <Route path="search" element={<Search />} />
 
         <Route
           path="*"
@@ -53,6 +59,7 @@ function DashboardPage() {
       </Route>
 
     </Routes>
+    </Suspense>
   )
 }
 

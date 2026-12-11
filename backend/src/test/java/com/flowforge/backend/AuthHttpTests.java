@@ -56,6 +56,8 @@ class AuthHttpTests {
     @Autowired JwtService jwtService;
     @Autowired PasswordEncoder passwordEncoder;
     @MockitoBean UserRepository users;
+    @MockitoBean com.flowforge.backend.security.AuthRateLimit rateLimit;
+    @MockitoBean com.flowforge.backend.security.SessionSecurity sessions;
     private User user;
 
     @BeforeEach
