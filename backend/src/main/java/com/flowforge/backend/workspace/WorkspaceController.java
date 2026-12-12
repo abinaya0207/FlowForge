@@ -15,7 +15,7 @@ import org.springframework.web.bind.annotation.*;
 @RestController
 @RequestMapping("/api/workspaces")
 public class WorkspaceController {
-    public record Workspace(UUID id, String name, WorkspaceAccess.Role role) {}
+    public record Workspace(UUID id, String name, WorkspaceAccess.Role role, boolean demo) {}
     public record WorkspaceInput(@NotBlank @Size(max = 100) String name) {}
     private final JdbcClient jdbc;
 
@@ -26,7 +26,7 @@ public class WorkspaceController {
     @GetMapping
     public List<Workspace> list(@AuthenticationPrincipal CurrentUser actor) {
         return jdbc.sql("""
-            SELECT w.id, w.name, m.role FROM workspaces w
+            SELECT w.id, w.name, m.role, EXISTS (SELECT 1 FROM demo_workspaces d WHERE d.workspace_id = w.id) AS demo FROM workspaces w
             JOIN workspace_members m ON m.workspace_id = w.id
             WHERE m.user_id = ? AND m.active ORDER BY lower(w.name), w.id
             """).param(actor.profile().id()).query(Workspace.class).list();
@@ -41,6 +41,6 @@ public class WorkspaceController {
         jdbc.sql("INSERT INTO workspaces (id, name) VALUES (?, ?)").params(id, name).update();
         jdbc.sql("INSERT INTO workspace_members (workspace_id, user_id, role) VALUES (?, ?, 'OWNER')")
             .params(id, actor.profile().id()).update();
-        return new Workspace(id, name, WorkspaceAccess.Role.OWNER);
+        return new Workspace(id, name, WorkspaceAccess.Role.OWNER, false);
     }
 }

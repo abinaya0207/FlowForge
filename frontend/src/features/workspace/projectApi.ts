@@ -13,6 +13,6 @@ export type Project = {
   status: ProjectStatus
   version: number
 }
-export type ProjectPage = { items: Project[]; total: number; page: number; size: number }
+export type ProjectPage = { items: Project[]; total: number; page: number; size: number; cards?: Record<string, { total: number; done: number; people: string[] }> }
 export const workspacePath = (id: string) => '/api/workspaces/' + id
 export const formatStatus = (value: string) => (value === 'TODO' ? 'TO_DO' : value).toLowerCase().replaceAll('_', ' ').replace(/^./, (letter) => letter.toUpperCase())

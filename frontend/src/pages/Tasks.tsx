@@ -3,6 +3,8 @@ import { useSearchParams } from 'react-router-dom'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { DndContext, KeyboardSensor, PointerSensor, closestCenter, useDraggable, useDroppable, useSensor, useSensors, type DragEndEvent } from '@dnd-kit/core'
 import api from '../lib/api'
+import { CalendarDays, GripVertical, UserRound } from 'lucide-react'
+import { InitialAvatar, StatusBadge, TaskProgress } from '../components/ResourceVisuals'
 import ArchiveButton from '../components/ArchiveButton'
 import { toast } from 'sonner'
 import { useAuthStore } from '../store/authStore'
@@ -24,19 +26,22 @@ type Detail = {
   history: { id: number; actor: string; action: string; createdAt: string }[]
 }
 
-function TaskCard({ task, canEdit, onOpen, onMove }: {
-  task: Task; canEdit: boolean; onOpen: () => void; onMove: (state: State) => void
+function TaskCard({ task, assignee, canEdit, onOpen, onMove }: {
+  task: Task; assignee?: string; canEdit: boolean; onOpen: () => void; onMove: (state: State) => void
 }) {
   const { setNodeRef: setDragRef, transform: coordinates, isDragging, attributes, listeners } = useDraggable({ id: task.id, disabled: !canEdit })
   const { setNodeRef: setDropRef, isOver } = useDroppable({ id: 'before:' + task.id, data: { state: task.state, beforeId: task.id } })
   const transform = coordinates ? 'translate(' + coordinates.x + 'px, ' + coordinates.y + 'px)' : undefined
   return <article ref={setDropRef} className={isOver ? 'rounded-lg ring-2 ring-indigo-400' : ''}>
-    <div ref={setDragRef} style={{ transform }} className={cardClass + ' relative space-y-2 ' + (isDragging ? 'z-10 shadow-lg' : '')}>
+    <div ref={setDragRef} style={{ transform }} className={cardClass + ' ff-interactive-card relative space-y-3 !p-3.5 ' + (isDragging ? 'z-10 shadow-lg' : '')}>
       <div className="flex justify-between gap-2">
         <button className="min-w-0 break-words text-left font-semibold text-slate-900 hover:text-indigo-700" onClick={onOpen}>{task.title}</button>
-        {canEdit && <button type="button" className="shrink-0 touch-none text-xs text-slate-600" aria-label={'Drag ' + task.title} {...attributes} {...listeners}>Drag</button>}
+        {canEdit && <button type="button" className="shrink-0 touch-none text-xs text-slate-600" aria-label={'Drag ' + task.title} {...attributes} {...listeners}><GripVertical size={18} aria-hidden="true" /></button>}
       </div>
-      <p className="text-xs text-slate-600">{formatStatus(task.priority)}{task.deadline ? ' / Due ' + task.deadline : ''}</p>
+      {task.description && <p className="line-clamp-2 break-words text-xs leading-relaxed text-slate-600">{task.description}</p>}
+      <div className="flex flex-wrap items-center justify-between gap-2"><StatusBadge value={task.priority} />
+        {assignee ? <InitialAvatar name={assignee} /> : <span className="flex items-center gap-1 text-xs text-slate-600"><UserRound size={13} aria-hidden="true" /> Unassigned</span>}</div>
+      {task.deadline && <p className="flex items-center gap-1.5 text-xs text-slate-600"><CalendarDays size={14} aria-hidden="true" /><time dateTime={task.deadline}>{task.deadline}</time></p>}
       {canEdit && <select className={fieldClass + ' w-full'} aria-label={'Move ' + task.title} value={task.state} onChange={event => onMove(event.target.value as State)}>
         {states.map(state => <option key={state} value={state}>{formatStatus(state)}</option>)}
       </select>}
@@ -44,14 +49,15 @@ function TaskCard({ task, canEdit, onOpen, onMove }: {
   </article>
 }
 
-function BoardColumn({ state, tasks, canEdit, open, move }: {
-  state: State; tasks: Task[]; canEdit: (task: Task) => boolean
+function BoardColumn({ state, tasks, assignees, canEdit, open, move }: {
+  state: State; tasks: Task[]; assignees: Map<string, string>; canEdit: (task: Task) => boolean
   open: (task: Task) => void; move: (task: Task, state: State) => void
 }) {
   const { setNodeRef, isOver } = useDroppable({ id: 'column:' + state, data: { state } })
-  return <section ref={setNodeRef} className={'min-h-36 space-y-2 rounded-xl p-3 ' + (isOver ? 'bg-indigo-100' : 'bg-slate-100')}>
-    <h2 className="flex justify-between gap-2 text-sm font-semibold"><span>{formatStatus(state)}</span><span>{tasks.length}</span></h2>
-    {tasks.map(task => <TaskCard key={task.id} task={task} canEdit={canEdit(task)} onOpen={() => open(task)} onMove={state => move(task, state)} />)}
+  return <section ref={setNodeRef} data-state={state} className={'ff-lane min-h-40 min-w-0 space-y-3 rounded-xl p-3 ' + (isOver ? 'bg-indigo-100' : 'bg-slate-100')}>
+    <h2 className="flex items-center justify-between gap-2 text-sm font-semibold"><span>{formatStatus(state)}</span><span className="rounded-full bg-white px-2 py-0.5 text-xs">{tasks.length}</span></h2>
+    {!tasks.length && <p className="rounded-lg border border-dashed border-slate-300 p-3 text-xs text-slate-600">No tasks in this column.</p>}
+    {tasks.map(task => <TaskCard key={task.id} task={task} assignee={assignees.get(task.assigneeId ?? '')} canEdit={canEdit(task)} onOpen={() => open(task)} onMove={state => move(task, state)} />)}
   </section>
 }
 
@@ -66,6 +72,7 @@ function TaskBoard({ workspace, project }: { workspace: Workspace; project: stri
   const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 6 } }), useSensor(KeyboardSensor))
   const tasks = useQuery({ queryKey, queryFn: async ({ signal }) => (await api.get<Task[]>(base, { signal })).data })
   const members = useMembers(workspace.id)
+  const assignees = new Map(members.data?.map(person => [person.id, person.fullName]))
   const detail = useQuery({
     queryKey: [...queryKey, selected],
     enabled: !!selected && selected !== 'new',
@@ -122,7 +129,7 @@ function TaskBoard({ workspace, project }: { workspace: Workspace; project: stri
     {tasks.data && <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={onDragEnd}>
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
         {states.map(state => <BoardColumn key={state} state={state} tasks={tasks.data.filter(task => task.state === state)}
-          canEdit={canEdit} open={task => setSelected(task.id)} move={move} />)}
+          assignees={assignees} canEdit={canEdit} open={task => setSelected(task.id)} move={move} />)}
       </div>
     </DndContext>}
     {selected && <section className={cardClass + ' space-y-4'} aria-label="Task details">
@@ -150,7 +157,8 @@ function TaskBoard({ workspace, project }: { workspace: Workspace; project: stri
       {task && !canEdit(task) && <p className="whitespace-pre-wrap text-sm text-slate-600">{task.description}</p>}
       {task && detail.data && <div className="grid gap-5 lg:grid-cols-2">
         <div className="space-y-3">
-          <h3 className="font-semibold">Subtasks</h3>
+          <h3 className="font-semibold">Checklist</h3>
+          <TaskProgress done={detail.data.checklist.filter(item => item.completed).length} total={detail.data.checklist.length} />
           {!detail.data.checklist.length && <p className="text-sm text-slate-600">No subtasks yet.</p>}
           {detail.data.checklist.map(item => <label key={item.id} className="flex items-center gap-2 text-sm">
             <input type="checkbox" checked={item.completed} disabled={update.isPending || !canEdit(task)} onChange={event => {

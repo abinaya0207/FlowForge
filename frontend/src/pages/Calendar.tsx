@@ -27,7 +27,7 @@ export default function Calendar() {
     queryFn: async ({ signal }) => (await api.get<Deadline[]>(workspacePath(workspace!.id) + '/calendar', { signal, params: { from, to } })).data,
   })
   return <WorkspacePage title="Calendar">
-    <div className="flex flex-wrap items-center gap-3">
+    <div className={cardClass + ' flex flex-wrap items-center gap-3'}>
       <button className={fieldClass} onClick={() => setMonth(new Date(Date.UTC(year, index - 1, 1)))}>Previous month</button>
       <h2 className="font-semibold">{formatMonth.format(month)}</h2>
       <button className={fieldClass} onClick={() => setMonth(new Date(Date.UTC(year, index + 1, 1)))}>Next month</button>

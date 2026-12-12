@@ -14,4 +14,10 @@
 **/*.jks
 **/application-local.*
 **/secrets
+**/.vercel
+**/*.crt
+**/*.cer
+**/*.dump
+**/*.backup
+**/*.sql.gz
 docs/screenshots

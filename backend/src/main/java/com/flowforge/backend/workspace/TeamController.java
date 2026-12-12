@@ -98,6 +98,10 @@ public class TeamController {
     public InvitationCode invite(@AuthenticationPrincipal CurrentUser actor, @PathVariable UUID workspace,
                        @Valid @RequestBody InviteInput input) {
         WorkspaceAccess.Role role = access.requireManager(workspace, actor.profile().id());
+        if (jdbc.sql("SELECT EXISTS (SELECT 1 FROM demo_workspaces WHERE workspace_id = ?)")
+            .param(workspace).query(Boolean.class).single()) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Demo workspaces are private");
+        }
         requireAssignableRole(input.role());
         if (role != WorkspaceAccess.Role.OWNER && input.role() == WorkspaceAccess.Role.MANAGER) {
             throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Only owners can invite managers");

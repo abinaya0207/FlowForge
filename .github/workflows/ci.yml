@@ -2,6 +2,7 @@ name: FlowForge checks
 on:
   push:
   pull_request:
+  workflow_dispatch:
 permissions:
   contents: read
 jobs:
@@ -63,6 +64,12 @@ jobs:
           trap 'kill "$backend_pid" 2>/dev/null || true' EXIT
           curl --fail --silent --retry 35 --retry-connrefused --retry-delay 1 http://localhost:8080/actuator/health > /dev/null
           npm run test:e2e
+      - name: Verify hosted frontend settings
+        working-directory: frontend
+        env:
+          VERCEL_ENV: production
+          VITE_API_URL: https://flowforge-api.example.com
+        run: npm run build
       - name: Build production containers
         run: |
           docker build -f backend/Dockerfile -t flowforge-backend:ci .

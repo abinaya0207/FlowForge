@@ -2,7 +2,7 @@ import { createContext, useContext } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import api from '../../lib/api'
 
-export type Workspace = { id: string; name: string; role: 'OWNER' | 'MANAGER' | 'MEMBER' }
+export type Workspace = { id: string; name: string; role: 'OWNER' | 'MANAGER' | 'MEMBER'; demo?: boolean }
 export const WorkspaceContext = createContext<{ selected: string; setSelected: (id: string) => void } | null>(null)
 
 export function useWorkspace() {

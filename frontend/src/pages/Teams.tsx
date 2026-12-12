@@ -1,10 +1,26 @@
 import { useState, type FormEvent } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import api from '../lib/api'
+import { isAxiosError } from 'axios'
+import { DemoWorkspaceButton } from '../features/workspace/WelcomeWorkspace'
+import { toast } from 'sonner'
+import { InitialAvatar, StatusBadge } from '../components/ResourceVisuals'
 import { WorkspacePage, PageMessage, cardClass, fieldClass, primaryClass } from '../features/workspace/WorkspacePage'
 import { useWorkspace, type Workspace } from '../features/workspace/workspaceContext'
 import { formatStatus, workspacePath } from '../features/workspace/projectApi'
 import { useMembers, type Invitation } from '../features/workspace/teamApi'
+
+function invitationError(error: unknown) {
+  if (!isAxiosError<{ detail?: string }>(error)) return 'Unable to create the invitation. Please try again.'
+  const detail = error.response?.data?.detail
+  if (error.response?.status === 409) {
+    return detail === 'This user is already a member' ? 'This email already belongs to a member of this workspace.'
+      : 'An invitation is already pending for this email. Revoke it before sending another.'
+  }
+  if (error.response?.status === 400) return 'Enter a valid email address and choose a workspace role.'
+  if (error.response?.status === 403) return 'You do not have permission to invite someone with that role.'
+  return 'Unable to create the invitation. Please try again.'
+}
 
 function Team({ workspace }: { workspace: Workspace }) {
   const client = useQueryClient()
@@ -27,16 +43,30 @@ function Team({ workspace }: { workspace: Workspace }) {
     },
   })
 
+  const inviteMember = useMutation({
+    mutationFn: async ({ email, role }: { email: string; role: FormDataEntryValue | null }) =>
+      (await api.post<{ code: string }>(base + '/invitations', { email, role })).data,
+    onSuccess: ({ code }) => {
+      setInviteCode(code)
+      toast.success('Invitation created')
+      void client.invalidateQueries({ queryKey: ['invitations', workspace.id] })
+    },
+  })
+  const [inviteValidation, setInviteValidation] = useState('')
+
   function invite(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     const form = event.currentTarget
     const data = new FormData(form)
     setInviteCode('')
-    change.mutate(async () => {
-      const result = await api.post<{ code: string }>(base + '/invitations', { email: data.get('email'), role: data.get('role') })
-      setInviteCode(result.data.code)
-      form.reset()
-    })
+    const email = String(data.get('email') ?? '').trim().toLowerCase()
+    inviteMember.reset()
+    setInviteValidation('')
+    if (members.data?.some(member => member.active && member.email.toLowerCase() === email)) {
+      setInviteValidation('This email already belongs to a member of this workspace.')
+      return
+    }
+    inviteMember.mutate({ email, role: data.get('role') }, { onSuccess: () => form.reset() })
   }
 
   return <div className="space-y-4">
@@ -58,7 +88,7 @@ function Team({ workspace }: { workspace: Workspace }) {
       {members.isPending && <PageMessage>Loading members...</PageMessage>}
       {members.isError && <PageMessage error>Unable to load members.</PageMessage>}
       {members.data?.map(member => <div key={member.id} className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 py-2 text-sm">
-        <div><p className="font-medium">{member.fullName}</p><p className="break-all text-slate-600">{member.email}</p></div>
+        <div className="flex min-w-0 items-center gap-3"><InitialAvatar name={member.fullName} /><div><p className="font-semibold">{member.fullName}</p><p className="break-all text-slate-600">{member.email}</p></div></div>
         {owner && member.role !== 'OWNER' ? <div className="flex flex-wrap gap-2">
           <select aria-label={'Role for ' + member.fullName} className={fieldClass} value={member.role} disabled={change.isPending} onChange={event => {
             const role = event.target.value
@@ -67,16 +97,17 @@ function Team({ workspace }: { workspace: Workspace }) {
           <button className={fieldClass} disabled={change.isPending} onClick={() =>
             change.mutate(() => api.patch(base + '/members/' + member.id, { role: member.role, active: !member.active }))
           }>{member.active ? 'Deactivate' : 'Restore'}</button>
-        </div> : <span>{formatStatus(member.role)}{!member.active && ' / Inactive'}</span>}
+        </div> : <StatusBadge value={member.active ? member.role : 'INACTIVE'} />}
       </div>)}
     </div>
-    {manager && <div className={cardClass + ' space-y-3'}>
+    {manager && !workspace.demo && <div id="invitations" className={cardClass + ' space-y-3 scroll-mt-24'}>
       <h2 className="font-semibold">Invitations</h2>
       <form className="flex flex-wrap items-end gap-2" onSubmit={invite}>
         <label className="grid gap-1 text-sm">Email<input className={fieldClass} name="email" type="email" maxLength={255} required /></label>
         <label className="grid gap-1 text-sm">Role<select className={fieldClass} name="role"><option value="MEMBER">Member</option>{owner && <option value="MANAGER">Manager</option>}</select></label>
-        <button className={primaryClass} disabled={change.isPending}>Create invitation</button>
+        <button className={primaryClass} disabled={inviteMember.isPending}>Create invitation</button>
       </form>
+      {(inviteValidation || inviteMember.isError) && <PageMessage error>{inviteValidation || invitationError(inviteMember.error)}</PageMessage>}
       {inviteCode && <label className="grid gap-1 text-sm">Share this one-time invitation code directly with the recipient
         <input className={fieldClass + ' max-w-lg font-mono'} readOnly value={inviteCode} onFocus={event => event.currentTarget.select()} />
       </label>}
@@ -133,6 +164,7 @@ export default function Teams() {
     </div>
     {create.isError && <PageMessage error>Unable to create the workspace.</PageMessage>}
     {accept.isError && <PageMessage error>The invitation is invalid or expired. Sign in with the invited email and check the code.</PageMessage>}
+    <details className={cardClass}><summary className="cursor-pointer text-sm font-semibold">Explore a private demo</summary><div className="mt-3"><DemoWorkspaceButton /></div></details>
     <WorkspacePage title="Teams" empty="Create a workspace or enter an invitation code above.">{workspace && <Team key={workspace.id} workspace={workspace} />}</WorkspacePage>
   </div>
 }

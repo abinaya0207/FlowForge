@@ -1,8 +1,12 @@
+import { useState } from 'react'
+import { useQuery } from '@tanstack/react-query'
+import api from '../lib/api'
+import WelcomeWorkspace from '../features/workspace/WelcomeWorkspace'
 import { Link } from 'react-router-dom'
 import { useWorkspace } from '../features/workspace/workspaceContext'
 import { useActivity, useSummary } from '../features/workspace/insights'
 import { WorkspacePage, PageMessage } from '../features/workspace/WorkspacePage'
-import { formatStatus } from '../features/workspace/projectApi'
+import { formatStatus, workspacePath } from '../features/workspace/projectApi'
 import {
   FolderKanban,
   ListTodo,
@@ -28,6 +32,16 @@ import {
 function WorkspaceDashboard({ id, canManage }: { id: string; canManage: boolean }) {
   const summary = useSummary(id, 7)
   const activity = useActivity(id)
+  const [{ start, end }] = useState(() => {
+    const today = new Date()
+    return { start: today.toISOString().slice(0, 10), end: new Date(today.getTime() + 30 * 86_400_000).toISOString().slice(0, 10) }
+  })
+  const deadlines = useQuery({
+    queryKey: ['calendar', id, 'upcoming', start],
+    queryFn: async ({ signal }) => (await api.get<{ id: string; title: string; deadline: string; kind: string; projectId: string }[]>(
+      workspacePath(id) + '/calendar', { params: { from: start, to: end }, signal }
+    )).data,
+  })
   if (summary.isPending) return <div role="status" className="grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-4">
     <span className="sr-only">Loading dashboard</span>
     {[0, 1, 2, 3].map(slot => <div key={slot} className="h-28 animate-pulse rounded-2xl border border-slate-200 bg-slate-100 motion-reduce:animate-none" />)}
@@ -51,7 +65,10 @@ function WorkspaceDashboard({ id, canManage }: { id: string; canManage: boolean 
   return (
     <div className="space-y-7">
 
-      <div className="flex flex-wrap justify-end gap-3">
+      <div className="ff-hero flex flex-wrap items-end justify-between gap-5">
+        <div><h2 className="text-2xl font-semibold tracking-tight">Workspace overview</h2>
+          <p className="mt-2 text-sm text-indigo-100">Follow delivery, deadlines, and your team’s latest activity.</p></div>
+        <div className="flex flex-wrap gap-2">
         <span className="flex items-center gap-2 rounded-lg border border-slate-200 bg-white px-4 py-2.5 text-sm text-slate-600">
           <CalendarDays size={17} /> Last 7 days
         </span>
@@ -60,6 +77,7 @@ function WorkspaceDashboard({ id, canManage }: { id: string; canManage: boolean 
         </Link>}
       </div>
 
+      </div>
       {/* Statistics Cards */}
       <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-4">
         {stats.map((stat) => {
@@ -68,7 +86,7 @@ function WorkspaceDashboard({ id, canManage }: { id: string; canManage: boolean 
           return (
             <div
               key={stat.title}
-              className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm transition hover:shadow-md"
+              className="ff-card ff-interactive-card rounded-2xl border border-slate-200 bg-white p-5"
             >
               <div className="flex items-center justify-between">
                 <div className={`rounded-xl p-3 ${stat.color}`}>
@@ -88,6 +106,18 @@ function WorkspaceDashboard({ id, canManage }: { id: string; canManage: boolean 
         })}
       </div>
 
+      <section className="ff-card rounded-2xl border border-slate-200 bg-white p-5">
+        <div className="flex flex-wrap justify-between gap-2"><div><h2 className="text-lg font-semibold">Upcoming deadlines</h2>
+          <p className="text-sm text-slate-600">Next 30 days</p></div>
+          <Link className="text-sm font-semibold text-indigo-700" to="/calendar">Open calendar</Link></div>
+        {deadlines.isPending && <div className="ff-skeleton mt-4 h-14" aria-label="Loading deadlines" role="status" />}
+        {deadlines.isError && <PageMessage error>We could not load upcoming deadlines.</PageMessage>}
+        {deadlines.data?.length === 0 && <p className="mt-3 text-sm text-slate-600">No upcoming deadlines in this workspace.</p>}
+        <ul className="mt-3 divide-y divide-slate-200">{deadlines.data?.slice(0, 5).map(item => <li key={item.id} className="flex flex-wrap items-center justify-between gap-2 py-2.5 text-sm">
+          <Link className="font-medium text-indigo-700" to={item.kind === 'TASK' ? '/tasks?project=' + item.projectId + '&task=' + item.id : '/projects?q=' + encodeURIComponent(item.title)}>{item.title}</Link>
+          <time className="text-slate-600" dateTime={item.deadline}>{new Intl.DateTimeFormat(undefined, { month: 'short', day: 'numeric', timeZone: 'UTC' }).format(new Date(item.deadline))}</time>
+        </li>)}</ul>
+      </section>
       {/* Analytics Charts */}
       <div className="grid grid-cols-1 gap-6 xl:grid-cols-3">
 
@@ -320,7 +350,7 @@ function WorkspaceDashboard({ id, canManage }: { id: string; canManage: boolean 
 
 export default function Dashboard() {
   const { workspace } = useWorkspace()
-  return <WorkspacePage title="Dashboard">
+  return <WorkspacePage title="Dashboard" empty={<WelcomeWorkspace />}>
     {workspace && <WorkspaceDashboard id={workspace.id} canManage={workspace.role !== 'MEMBER'} />}
   </WorkspacePage>
 }

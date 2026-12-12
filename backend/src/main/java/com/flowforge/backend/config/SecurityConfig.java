@@ -27,6 +27,7 @@ import org.springframework.web.cors.CorsConfiguration;
 import org.springframework.web.cors.CorsConfigurationSource;
 import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
 
+import java.net.URI;
 import java.util.List;
 
 @Configuration
@@ -43,12 +44,26 @@ public class SecurityConfig {
         JwtService jwtService,
         UserRepository userRepository,
         SessionSecurity sessions,
-        @Value("${app.cors.allowed-origins}") List<String> allowedOrigins
+        @Value("${app.cors.allowed-origins}") List<String> allowedOrigins,
+        @Value("${app.cors.require-https:false}") boolean requireHttps
     ) {
         this.jwtService = jwtService;
         this.userRepository = userRepository;
         this.sessions = sessions;
+        if (requireHttps && (allowedOrigins.isEmpty() || allowedOrigins.stream().anyMatch(origin -> !isHttpsOrigin(origin)))) {
+            throw new IllegalArgumentException("CORS_ALLOWED_ORIGINS must contain exact HTTPS origins without trailing slashes");
+        }
         this.allowedOrigins = allowedOrigins;
+    }
+
+    private static boolean isHttpsOrigin(String origin) {
+        try {
+            URI uri = URI.create(origin);
+            return "https".equals(uri.getScheme()) && uri.getHost() != null && uri.getUserInfo() == null
+                && uri.getRawPath().isEmpty() && uri.getRawQuery() == null && uri.getRawFragment() == null;
+        } catch (IllegalArgumentException ex) {
+            return false;
+        }
     }
 
     @Bean
@@ -129,7 +144,7 @@ public class SecurityConfig {
                 ).permitAll()
 
                 .requestMatchers(
-                    "/actuator/health"
+                    HttpMethod.GET, "/actuator/health", "/actuator/health/readiness"
                 ).permitAll()
 
                 .requestMatchers(

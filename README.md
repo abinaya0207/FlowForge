@@ -6,6 +6,8 @@ FlowForge is a workspace-based project management app. Teams create projects, ma
 
 ## What you can do
 
+Open **Dashboard** to use the welcome guide or launch a clearly labelled, private demo workspace. Sample projects, tasks, and checklists are created only when you opt in.
+
 - Create a workspace, invite teammates with one-time codes, and assign scoped roles.
 - Manage projects with deadlines, priorities, ownership, collaborators, filters, and pagination.
 - Drag tasks between board columns, keep their order across reloads, assign teammates, and add checklists and comments.
@@ -47,8 +49,9 @@ Open `http://localhost:5173`. Register a local demo account, open **Teams**, and
 - [REST API and event stream](docs/api.md)
 - [Deployment, configuration, and security](docs/deployment.md)
 - [Final project report and manual test guide](docs/project-report.md)
+- [Professional UI and QA review](docs/premium-qa.md)
 - [Release verification](docs/release-review.md)
-- [Optional student cloud plan](docs/cloud-deployment-plan.md)
+- [Public deployment runbook for GitHub, Vercel, Render, and Neon](docs/cloud-deployment-plan.md) and [deployment verification results](docs/deployment-verification.md)
 - [Portfolio material](docs/portfolio.md) and [technical interview preparation](docs/interview-preparation.md)
 - [Development checklist and verification](docs/development-progress.md)
 - [Kanban screenshot](docs/screenshots/kanban.png) and [mobile screenshot](docs/screenshots/mobile-kanban.png)

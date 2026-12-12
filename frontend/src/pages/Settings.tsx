@@ -1,3 +1,4 @@
+import { InitialAvatar } from '../components/ResourceVisuals'
 import { useState, type FormEvent } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { toast } from 'sonner'
@@ -54,10 +55,10 @@ export default function Settings() {
   }
 
   return <section className="space-y-4">
-    <h1 className="text-2xl font-bold">Settings</h1>
+    <header className="ff-page-heading"><h1 className="text-3xl font-semibold tracking-tight">Settings</h1><p className="mt-1 text-sm text-slate-600">Manage your profile, password, and appearance.</p></header>
     {error && <PageMessage error>{error}</PageMessage>}
     <form className={cardClass + ' grid max-w-xl gap-3'} onSubmit={profile}>
-      <h2 className="font-semibold">Profile</h2>
+      <div className="flex items-center gap-3"><InitialAvatar name={user?.fullName ?? 'User'} /><h2 className="font-semibold">Profile</h2></div>
       <label className="grid gap-1 text-sm">Full name<input className={fieldClass} name="fullName" defaultValue={user?.fullName} required minLength={2} maxLength={100} /></label>
       <p className="text-sm text-slate-600">{user?.email}</p>
       <button className={primaryClass + ' justify-self-start'} disabled={saving}>Save profile</button>

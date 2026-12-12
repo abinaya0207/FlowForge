@@ -30,7 +30,7 @@ export default function AuthLayout({ children }: { children: ReactNode }) {
         <span className="grid size-10 place-items-center rounded-xl bg-indigo-600 text-white"><Layers3 size={22} aria-hidden="true" /></span>
         <span className="text-xl font-semibold tracking-tight">FlowForge</span>
       </div>
-      <div className="w-full max-w-md">{children}</div>
+      <div className="ff-auth-form w-full max-w-md">{children}</div>
     </div>
   </main>
 }

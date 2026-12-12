@@ -16,6 +16,8 @@ React, TypeScript, Tailwind CSS, TanStack Query, Zustand, Axios, DnD Kit, and Re
 
 ## Recruiter highlights
 
+- Designed a guided welcome screen and a private, opt-in demo recruiters can explore without accessing anyone else's workspace.
+- Built project cards from batched task counts and real participant initials, and connected the dashboard to upcoming deadlines.
 - Enforced tenant access at the API and used database constraints to protect workspace relationships.
 - Implemented persistent drag-and-drop ordering with transaction locks and stale-version checks.
 - Connected live workspace events to query invalidation and built charts from PostgreSQL data.

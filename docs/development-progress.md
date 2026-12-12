@@ -54,4 +54,23 @@
 
 See the [release review](release-review.md) for the latest verification and remaining release work.
 
+## Professional UI and onboarding
+
+- [x] Refresh the dashboard, project cards, Kanban board, teams, and shared workspace and account styling.
+- [x] Add welcome guidance, a private opt-in demo, and specific invitation conflict feedback.
+- [x] Verify Flyway V8, backend tests, frontend lint, TypeScript, regression tests, and production build.
+- [x] Update API and architecture documentation and capture new screenshots.
+- [x] Pass three Playwright scenarios on isolated QA ports.
+- [x] Audit the checkpoint candidates and verify the refreshed source ZIP.
+- [x] Include the enhancement in the approved final local checkpoint.
+
+## Public deployment preparation
+
+- [x] Add Vercel SPA hosting configuration, a Render API Blueprint, and a Neon-compatible cloud profile.
+- [x] Verify provider schemas, frontend and backend builds, automated tests, the isolated TLS database, readiness, CORS, and local HTTPS.
+- [x] Audit the working tree and reachable history, check ignore rules, and refresh the external source ZIP.
+- [x] Create the approved final local Git checkpoint.
+- [ ] Obtain separate approval for any push or public deployment.
+- [ ] Verify a hosted GitHub Actions run and the actual Vercel, Render, and Neon services after approval.
+
 Local tests used isolated PostgreSQL instances. The existing FlowForge database was left untouched. See [deployment and security](deployment.md) for token revocation behavior, external secrets, and public deployment configuration.

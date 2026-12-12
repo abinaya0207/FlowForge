@@ -26,6 +26,27 @@ class ProjectIntegrationTests {
     @Autowired org.springframework.jdbc.core.simple.JdbcClient jdbc;
 
     @Test
+    void optInDemoIsIdempotentPrivateAndReturnsRealCardMetrics() throws Exception {
+        String owner = authorize();
+        String outsider = authorize();
+        String id = resultId(mvc.perform(post("/api/workspaces/demo").header("Authorization", owner))
+            .andExpect(status().isOk()).andExpect(jsonPath("$.demo").value(true)).andReturn());
+        String base = "/api/workspaces/" + id;
+        mvc.perform(post("/api/workspaces/demo").header("Authorization", owner))
+            .andExpect(status().isOk()).andExpect(jsonPath("$.id").value(id));
+        var response = mvc.perform(get(base + "/projects").header("Authorization", owner))
+            .andExpect(status().isOk()).andExpect(jsonPath("$.total").value(2)).andReturn();
+        var cards = json.readTree(response.getResponse().getContentAsString()).get("cards");
+        org.junit.jupiter.api.Assertions.assertEquals(2, cards.size());
+        mvc.perform(get(base + "/summary").header("Authorization", owner))
+            .andExpect(status().isOk()).andExpect(jsonPath("$.totals.completedTasks").value(1));
+        mvc.perform(get(base + "/projects").header("Authorization", outsider)).andExpect(status().isNotFound());
+        mvc.perform(post(base + "/invitations").header("Authorization", owner)
+            .contentType(MediaType.APPLICATION_JSON).content("{\"email\":\"demo-invite@example.test\",\"role\":\"MEMBER\"}"))
+            .andExpect(status().isForbidden());
+    }
+
+    @Test
     void managersCanManageProjectsAndOutsidersCannotReadThem() throws Exception {
         String owner = authorize();
         String outsider = authorize();
@@ -82,6 +103,9 @@ class ProjectIntegrationTests {
             .contentType(MediaType.APPLICATION_JSON).content(acceptance)).andExpect(status().isNotFound());
         mvc.perform(post("/api/invitations/accept").header("Authorization", member)
             .contentType(MediaType.APPLICATION_JSON).content(acceptance)).andExpect(status().isOk());
+        mvc.perform(post(base + "/invitations").header("Authorization", owner)
+            .contentType(MediaType.APPLICATION_JSON).content(json.writeValueAsString(java.util.Map.of("email", email, "role", "MEMBER"))))
+            .andExpect(status().isConflict()).andExpect(jsonPath("$.detail").value("This user is already a member"));
         mvc.perform(post("/api/invitations/accept").header("Authorization", member)
             .contentType(MediaType.APPLICATION_JSON).content(acceptance)).andExpect(status().isNotFound());
 

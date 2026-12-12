@@ -45,6 +45,12 @@ FlowForge was developed as a portfolio application for coordinating work across 
 33. **How are notification reads persisted?** A user-event association records the read state separately from the event.
 34. **How is project progress calculated?** The dashboard derives the share of completed active tasks from stored task states. A project's manual status is separate.
 
+## Demo and dashboard follow-up
+
+**How does the demo avoid duplicate or shared data?** The API locks the caller's account row, checks a unique owner-to-demo mapping, and seeds the workspace within one transaction. The existing project and task services create the records. The API blocks demo invites.
+
+**How does the portfolio show real project card progress?** The project page is filtered and authorized first. Two batched queries collect active-task totals and up to four active participant names for those project IDs. Progress is computed from done tasks rather than a stored or random percentage.
+
 ## Delivery and trade-offs
 
 35. **What does Docker Compose coordinate?** The database, backend, and HTTPS gateway are configured as services, with private networks, persistent volumes, and mounted secret files.

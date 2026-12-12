@@ -110,6 +110,10 @@ npm.cmd run dev -- --host localhost --port 5173 --strictPort
 
 Open `http://localhost:5173`. If either default port is occupied, free it or configure the backend address, frontend API URL, and CORS origin together. Press Ctrl+C in each terminal to stop the app. This leaves the database and its contents in place.
 
+## Redesigned workspace verification
+
+Open **Dashboard** in a newly registered account to see the welcome guide. Choose **Open private demo workspace** to seed a private example, or choose **Create a workspace** to start empty. From **Projects**, compare task counts, progress, and participant initials with the board. From **Dashboard**, follow an upcoming deadline into the task or project. In a regular workspace, re-invite a current member and check that the UI names the membership conflict. Reopen the demo from **Teams** to verify that it reuses the same workspace.
+
 ## Manual feature test guide
 
 Use a separate local test database for disposable accounts and fixture data. Start the app with that database's URL, open a normal browser window for **Owner**, a private window or a second profile for **Member**, and a third browser context for **Outsider**. Register three different local email addresses and use private test passwords. Browser sessions store their tokens independently.

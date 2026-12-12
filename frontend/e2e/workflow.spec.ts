@@ -5,6 +5,7 @@ import { join } from 'node:path'
 import { env } from 'node:process'
 
 const backend = env.FLOWFORGE_E2E_API
+const frontendOrigin = 'http://localhost:' + (env.FLOWFORGE_E2E_PORT ?? '5173')
 const fixture = () => ({ fullName: 'Demo Member', email: randomUUID() + '@example.test', password: 'Trial-42!' + randomUUID() })
 const follow = (token: string) => ({ Authorization: 'Bearer ' + token })
 
@@ -77,6 +78,37 @@ test('auth screens show validation and handle expiry, unauthorized reload, and s
   expect(revoked.status()).toBe(401)
 })
 
+test('welcome screen creates a private demo and supports account settings', async ({ page, request }) => {
+  const account = fixture()
+  await register(request, account)
+  await login(page, account.email, account.password)
+  await expect(page.getByRole('heading', { name: 'Welcome to FlowForge' })).toBeVisible()
+  await screenshot(page, 'welcome')
+  await page.getByRole('button', { name: 'Open private demo workspace' }).click()
+  await expect(page.getByRole('heading', { name: 'Upcoming deadlines' })).toBeVisible()
+  await expect(page.getByText('Sample projects and tasks are isolated to your account.', { exact: true })).toBeVisible()
+  await page.getByRole('link', { name: 'Projects', exact: true }).click()
+  await expect(page.getByRole('heading', { name: 'Customer Portal Launch' })).toBeVisible()
+  await expect(page.getByRole('progressbar', { name: 'Task progress' })).toHaveCount(2)
+  await screenshot(page, 'projects')
+  await page.getByRole('link', { name: 'Settings', exact: true }).click()
+  await page.getByLabel('Full name').fill('Portfolio Reviewer')
+  await page.getByRole('button', { name: 'Save profile' }).click()
+  await expect(page.getByText('Profile updated')).toBeVisible()
+  const nav = page.getByRole('navigation', { name: 'Workspace navigation' })
+  await nav.getByRole('link', { name: 'Teams' }).click()
+  const create = page.locator('form').filter({ has: page.getByRole('button', { name: 'Create workspace' }) })
+  await create.getByLabel('Workspace name').fill('Review Working Group')
+  await create.getByRole('button', { name: 'Create workspace' }).click()
+  await expect(page.getByRole('heading', { name: 'Review Working Group' })).toBeVisible()
+  const rename = page.locator('form').filter({ has: page.getByRole('button', { name: 'Rename' }) })
+  await rename.getByLabel('Workspace name').fill('Renamed Working Group')
+  await rename.getByRole('button', { name: 'Rename' }).click()
+  await expect(page.getByRole('heading', { name: 'Renamed Working Group' })).toBeVisible()
+  await page.locator('#workspace-navigation').getByRole('combobox').selectOption({ label: 'Demo Workspace' })
+  await expect(page.getByRole('heading', { name: 'Demo Workspace' })).toBeVisible()
+})
+
 test('workspace, project and task changes reach a teammate and drive live reporting', async ({ browser, page, request }) => {
   const owner = fixture()
   const teammate = { ...fixture(), fullName: 'Demo Teammate' }
@@ -107,7 +139,7 @@ test('workspace, project and task changes reach a teammate and drive live report
   expect(invitation.status()).toBe(201)
   const code = (await invitation.json()).code as string
 
-  const memberContext = await browser.newContext({ baseURL: 'http://localhost:5173' })
+  const memberContext = await browser.newContext({ baseURL: frontendOrigin })
   try {
     const member = await memberContext.newPage()
     await login(member, teammate.email, teammate.password)
@@ -115,6 +147,10 @@ test('workspace, project and task changes reach a teammate and drive live report
     await member.getByLabel('Invitation code').fill(code)
     await member.getByRole('button', { name: 'Join workspace' }).click()
     await expect(member.getByRole('heading', { name: 'Product delivery' })).toBeVisible()
+    await page.getByRole('navigation', { name: 'Workspace navigation' }).getByRole('link', { name: 'Teams' }).click()
+    await page.getByLabel('Email', { exact: true }).fill(teammate.email)
+    await page.getByRole('button', { name: 'Create invitation' }).click()
+    await expect(page.getByRole('alert')).toContainText('This email already belongs to a member of this workspace.')
     const stream = member.waitForResponse(response => response.url() === path + '/events' && response.status() === 200)
     await member.reload()
     await member.getByRole('link', { name: 'Tasks', exact: true }).click()
@@ -170,7 +206,7 @@ test('workspace, project and task changes reach a teammate and drive live report
     await expect(page.locator('.recharts-pie-sector').first()).toBeVisible()
     await screenshot(page, 'dashboard')
 
-    await page.getByRole('link', { name: 'Calendar' }).click()
+    await page.getByRole('link', { name: 'Calendar', exact: true }).click()
     await expect(page.getByRole('link', { name: 'Customer portal' })).toBeVisible()
     const search = page.getByRole('searchbox', { name: 'Search all workspaces' })
     await search.fill('release checklist')

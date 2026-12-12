@@ -9,12 +9,12 @@ export default function Analytics() {
   const [days, setDays] = useState(30)
   const summary = useSummary(workspace?.id ?? '', days)
   return <WorkspacePage title="Analytics">
-    <label className="flex items-center gap-2 text-sm">Activity period
+    <label className={cardClass + ' flex flex-wrap items-center gap-3 text-sm font-medium'}>Activity period
       <select className={fieldClass} value={days} onChange={event => setDays(Number(event.target.value))}>
         <option value={7}>Last 7 days</option><option value={30}>Last 30 days</option><option value={90}>Last 90 days</option>
       </select>
     </label>
-    {summary.isPending && <PageMessage>Loading analytics...</PageMessage>}
+    {summary.isPending && <div className="ff-skeleton h-64" role="status" aria-label="Loading analytics" />}
     {summary.isError && <PageMessage error>Unable to load analytics.</PageMessage>}
     {summary.data && <section className={cardClass + ' space-y-4'}>
       <h2 className="font-semibold">Task throughput</h2>

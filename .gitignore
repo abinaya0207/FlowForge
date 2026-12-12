@@ -23,6 +23,15 @@ application-local.yaml
 *.jks
 *.p12
 *.pfx
+*.crt
+*.cer
+*.dump
+*.backup
+*.sql.gz
+.vercel/
+/secrets/
+/backend/secrets/
+/frontend/secrets/
 
 # IDE files
 .vscode/

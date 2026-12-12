@@ -2,6 +2,8 @@ import { useState, type FormEvent } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import api from '../lib/api'
+import { CalendarDays, FolderKanban } from 'lucide-react'
+import { InitialAvatar, StatusBadge, TaskProgress } from '../components/ResourceVisuals'
 import ArchiveButton from '../components/ArchiveButton'
 import { toast } from 'sonner'
 import ProjectCollaborators from '../features/workspace/ProjectCollaborators'
@@ -82,15 +84,20 @@ function ProjectList({ workspace }: { workspace: Workspace }) {
       {save.isError && <PageMessage error>Unable to save this project. If it changed, reopen the latest version.</PageMessage>}
       <div className="flex gap-2 sm:col-span-2"><button className={primaryClass} disabled={save.isPending}>Save project</button><button type="button" className={fieldClass} onClick={() => setEditing(null)}>Cancel</button></div>
     </form>}
-    {query.isPending && <PageMessage>Loading projects...</PageMessage>}
+    {query.isPending && <div role="status" className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3"><span className="sr-only">Loading projects</span>{[0, 1, 2].map(slot => <div key={slot} className="ff-skeleton h-52" />)}</div>}
     {query.isError && <PageMessage error>Unable to load projects.</PageMessage>}
     {archive.isError && <PageMessage error>Unable to archive this project.</PageMessage>}
     {query.data && (query.data.items.length ? <div className="grid gap-4 lg:grid-cols-2 xl:grid-cols-3">
-      {query.data.items.map(project => <article key={project.id} className={cardClass + ' space-y-2'}>
+      {query.data.items.map(project => <article key={project.id} className={cardClass + ' ff-interactive-card flex flex-col gap-3'}>
+        <div className="flex items-start justify-between gap-3"><span className="ff-heading-icon"><FolderKanban size={20} aria-hidden="true" /></span><StatusBadge value={project.status} /></div>
         <h2 className="break-words text-lg font-semibold">{project.name}</h2>
-        <p className="text-sm font-medium text-indigo-700">{formatStatus(project.status)} / {formatStatus(project.priority)}</p>
+        <div><StatusBadge value={project.priority} /></div>
         {project.description && <p className="whitespace-pre-wrap break-words text-sm text-slate-600">{project.description}</p>}
-        {project.deadline && <p className="text-sm text-slate-600">Due <time dateTime={project.deadline}>{project.deadline}</time></p>}
+        {project.deadline && <p className="flex items-center gap-2 text-sm text-slate-600"><CalendarDays size={15} aria-hidden="true" /><time dateTime={project.deadline}>{project.deadline}</time></p>}
+        <div className="mt-auto space-y-3 pt-2">
+          <TaskProgress done={query.data.cards?.[project.id]?.done ?? 0} total={query.data.cards?.[project.id]?.total ?? 0} />
+          <div className="flex flex-wrap gap-1">{query.data.cards?.[project.id]?.people.map((name, index) => <InitialAvatar key={name + index} name={name} />)}</div>
+        </div>
         <div className="flex flex-wrap items-center gap-2">
           <Link className={fieldClass} to={'/tasks?project=' + project.id}>Open board</Link>
           <button className={fieldClass} onClick={() => setCollaborators(project)}>Collaborators</button>

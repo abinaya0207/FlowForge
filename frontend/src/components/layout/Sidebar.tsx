@@ -28,7 +28,7 @@ export default function Sidebar({ open, onNavigate }: { open: boolean; onNavigat
     <item.icon size={19} aria-hidden="true" /><span>{item.name}</span>
   </NavLink>)
   return <aside id="workspace-navigation" className={(open ? 'fixed inset-y-0 left-0 z-40 flex' : 'hidden') +
-    ' h-dvh w-64 shrink-0 flex-col overflow-y-auto bg-slate-900 text-white md:sticky md:top-0 md:flex'}>
+    ' h-dvh w-64 shrink-0 flex-col overflow-y-auto bg-slate-950 text-white md:sticky md:top-0 md:flex'}>
     <div className="flex items-center gap-3 px-6 py-7">
       <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-indigo-600"><Layers3 size={25} aria-hidden="true" /></div>
       <div><p className="text-xl font-bold">FlowForge</p><p className="text-xs text-slate-400">Project Management</p></div>
