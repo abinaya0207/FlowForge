@@ -6,4 +6,15 @@
 .theme-dark :where(.border-slate-100, .border-slate-200, .border-slate-300) { border-color: #475569; }
 .theme-dark :where(.text-slate-900, .text-slate-800, .text-slate-700, .text-slate-600, .text-slate-500) { color: #cbd5e1; }
 .theme-dark :where(.text-indigo-700) { color: #a5b4fc; }
-.theme-dark [role='alert'] { color: #7f1d1d; }
+:where(a, button, input, select, textarea, summary):focus-visible {
+  outline: 2px solid #6366f1;
+  outline-offset: 3px;
+}
+
+.theme-dark :where(.bg-red-50) { background-color: #451a24; }
+.theme-dark :where(.text-red-800, .text-red-900) { color: #fecaca; }
+.theme-dark :where(.bg-amber-50) { background-color: #422b17; }
+.theme-dark :where(.text-amber-800) { color: #fde68a; }
+.theme-dark :where(.bg-indigo-50, .bg-blue-50) { background-color: #262b55; }
+.theme-dark :where(.text-indigo-800, .text-blue-700) { color: #c7d2fe; }
+.theme-dark :where(.hover\:bg-slate-100:hover) { background-color: #334155; }

@@ -23,6 +23,13 @@ Use `docker compose config --quiet` to check the local inputs, then `docker comp
 
 The Compose setup uses file-backed secrets. Keep the private backend port inaccessible from the internet. Caddy overwrites the forwarded client address and removes the incoming standardized forwarding header before forwarding to Spring. If you add a CDN or another proxy, configure trusted proxies deliberately before relying on the IP-based rate limits. [Caddy reverse proxy](https://caddyserver.com/docs/caddyfile/directives/reverse_proxy) / [Docker Compose secrets](https://docs.docker.com/compose/how-tos/use-secrets/)
 
+## Docker Desktop on Windows
+
+1. Follow the official Windows install guide for prerequisites and the WSL 2 backend. Install only after approving the system change. [Docker Desktop Windows installation](https://docs.docker.com/desktop/setup/install/windows-install/)
+2. Start Docker Desktop with Linux containers. Run `docker version` and `docker compose version` in PowerShell to confirm that the engine and Compose plugin are available.
+3. Set the Docker environment and external secret-file paths described above. Run `docker compose config --quiet`, `docker compose build`, and `docker compose up -d --wait` from the repository root.
+4. Run `docker compose ps` and visit `https://localhost` using the local Caddy CA. Smoke-test sign-in, one workspace, and the dashboard. Use `docker compose stop` to stop the services while retaining their volumes.
+
 ## Session and operational behavior
 
 - Online sign-out persists the current token's fingerprint until expiry. A password change increments the account's credential version and invalidates every older token. Account disablement blocks future protected requests from that account.

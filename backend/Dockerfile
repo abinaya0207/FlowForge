@@ -7,7 +7,10 @@ RUN mvn -B package -DskipTests
 
 FROM eclipse-temurin:25-jre
 WORKDIR /app
-RUN groupadd --gid 10001 flowforge && useradd --uid 10001 --gid 10001 --no-create-home flowforge
+RUN apt-get update && apt-get install -y --no-install-recommends curl \
+    && rm -rf /var/lib/apt/lists/* \
+    && groupadd --gid 10001 flowforge \
+    && useradd --uid 10001 --gid 10001 --no-create-home flowforge
 COPY --from=build /src/target/backend-0.0.1-SNAPSHOT.jar app.jar
 USER flowforge
 EXPOSE 8080

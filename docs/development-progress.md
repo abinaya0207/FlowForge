@@ -41,4 +41,17 @@
 - [x] Commit the approved Phases 2–7 checkpoint with the [final project report](project-report.md).
 - [ ] Obtain separate approval before a push or actual cloud deployment.
 
+
+## Final enhancement and release preparation
+
+- [x] Run local QA against an isolated PostgreSQL database and review the application from checkpoint `7cb404a`.
+- [x] Polish authentication, archive dialogs, focus handling, and responsive navigation.
+- [x] Review npm and Maven runtime advisories and verify the Compose, Caddy, and CI definitions locally.
+- [x] Prepare the release review, student hosting plan, portfolio material, and interview guide.
+- [x] Prepare the audited release ZIP and verify its separate extraction and clean-source builds.
+- [x] Create the approved local release checkpoint.
+- [ ] Obtain separate approval for a GitHub push or public deployment.
+
+See the [release review](release-review.md) for the latest verification and remaining release work.
+
 Local tests used isolated PostgreSQL instances. The existing FlowForge database was left untouched. See [deployment and security](deployment.md) for token revocation behavior, external secrets, and public deployment configuration.

@@ -37,6 +37,12 @@ services:
     secrets:
       - DB_PASSWORD
       - JWT_SECRET
+    healthcheck:
+      test: ["CMD", "curl", "--fail", "--silent", "http://localhost:8080/actuator/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 35s
     networks: [app, data]
   gateway:
     build:
@@ -44,7 +50,8 @@ services:
       dockerfile: frontend/Dockerfile
     restart: unless-stopped
     depends_on:
-      - backend
+      backend:
+        condition: service_healthy
     environment:
       FLOWFORGE_DOMAIN: "${FLOWFORGE_DOMAIN:?Set FLOWFORGE_DOMAIN}"
     ports:

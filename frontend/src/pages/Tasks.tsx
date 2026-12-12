@@ -3,6 +3,8 @@ import { useSearchParams } from 'react-router-dom'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { DndContext, KeyboardSensor, PointerSensor, closestCenter, useDraggable, useDroppable, useSensor, useSensors, type DragEndEvent } from '@dnd-kit/core'
 import api from '../lib/api'
+import ArchiveButton from '../components/ArchiveButton'
+import { toast } from 'sonner'
 import { useAuthStore } from '../store/authStore'
 import { PageMessage, WorkspacePage, cardClass, fieldClass, primaryClass } from '../features/workspace/WorkspacePage'
 import { formatStatus, priorities, workspacePath, type Priority, type Project, type ProjectPage } from '../features/workspace/projectApi'
@@ -138,9 +140,11 @@ function TaskBoard({ workspace, project }: { workspace: Workspace; project: stri
         </select></label>
         <div className="flex items-end gap-2">
           <button className={primaryClass} disabled={update.isPending}>Save task</button>
-          {task && <button type="button" className={fieldClass} disabled={update.isPending} onClick={() => {
-            if (window.confirm('Archive this task?')) update.mutate(() => api.delete(base + '/' + task.id, { params: { version: task.version } }), { onSuccess: () => setSelected(null) })
-          }}>Archive</button>}
+          {task && <ArchiveButton kind="task" name={task.title} disabled={update.isPending} onArchive={() => {
+            update.mutate(() => api.delete(base + '/' + task.id, { params: { version: task.version } }), {
+              onSuccess: () => { setSelected(null); toast.success('Task archived') },
+            })
+          }} />}
         </div>
       </form>}
       {task && !canEdit(task) && <p className="whitespace-pre-wrap text-sm text-slate-600">{task.description}</p>}

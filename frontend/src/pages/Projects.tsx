@@ -2,6 +2,8 @@ import { useState, type FormEvent } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import api from '../lib/api'
+import ArchiveButton from '../components/ArchiveButton'
+import { toast } from 'sonner'
 import ProjectCollaborators from '../features/workspace/ProjectCollaborators'
 import { useWorkspace, type Workspace } from '../features/workspace/workspaceContext'
 import { WorkspacePage, PageMessage, cardClass, fieldClass, primaryClass } from '../features/workspace/WorkspacePage'
@@ -32,6 +34,7 @@ function ProjectList({ workspace }: { workspace: Workspace }) {
       project ? api.put(path + '/' + project.id, input) : api.post(path, input),
     onSuccess: () => {
       setEditing(null)
+      toast.success('Project saved')
       void client.invalidateQueries({ queryKey: ['projects', workspace.id] })
     },
   })
@@ -39,6 +42,7 @@ function ProjectList({ workspace }: { workspace: Workspace }) {
     mutationFn: (project: Project) => api.delete(path + '/' + project.id, { params: { version: project.version } }),
     onSuccess: () => {
       setPage(0)
+      toast.success('Project archived')
       void client.invalidateQueries({ queryKey: ['projects', workspace.id] })
     },
   })
@@ -93,7 +97,7 @@ function ProjectList({ workspace }: { workspace: Workspace }) {
         </div>
         {canManage && <div className="flex gap-2 pt-2">
           <button className={fieldClass} onClick={() => { save.reset(); setEditing(project) }}>Edit</button>
-          <button className={fieldClass} disabled={archive.isPending} onClick={() => { if (window.confirm('Archive this project?')) archive.mutate(project) }}>Archive</button>
+          <ArchiveButton kind="project" name={project.name} disabled={archive.isPending} onArchive={() => archive.mutate(project)} />
         </div>}
       </article>)}
     </div> : <PageMessage>No projects match these filters.</PageMessage>)}

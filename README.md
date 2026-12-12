@@ -47,5 +47,8 @@ Open `http://localhost:5173`. Register a local demo account, open **Teams**, and
 - [REST API and event stream](docs/api.md)
 - [Deployment, configuration, and security](docs/deployment.md)
 - [Final project report and manual test guide](docs/project-report.md)
+- [Release verification](docs/release-review.md)
+- [Optional student cloud plan](docs/cloud-deployment-plan.md)
+- [Portfolio material](docs/portfolio.md) and [technical interview preparation](docs/interview-preparation.md)
 - [Development checklist and verification](docs/development-progress.md)
 - [Kanban screenshot](docs/screenshots/kanban.png) and [mobile screenshot](docs/screenshots/mobile-kanban.png)
